@@ -344,3 +344,61 @@ continues to control how frequently a research event may be saved.
 The bot continues to consume public Binance market data and send selected
 alerts via your existing Discord webhook. Credentials and SQLite research
 records remain only on the user's HP laptop, not GitHub.
+
+## V5.3 — Validation Lab (accurate measurement, not claimed prediction accuracy)
+
+The **Validation Lab** (navigation menu, or local
+`GET /api/research/validation?hours=168`) is a read-only research report.
+It operates on completed **60-minute** directional price observations
+already stored in `data/signals.sqlite3`. It does not place trades, scrape
+secrets, or upload private research records to GitHub.
+
+It reports:
+
+- **Raw observation rate** and a **spaced rate**, keeping at most one observed
+  candidate per market per 60 minutes to reduce repeated measurements of
+  the same move (two markets may remain correlated).
+- The number of pending/missed 60-minute outcomes. They are **not silently
+  treated as winners or losers**.
+- A fixed **earlier 70% / later 30% chronological split**, with a full hour
+  removed from the earlier window to prevent training outcomes leaking into
+  the later window.
+- Counts, positive directions, average directional moves, and an illustrative
+  **always-BUY** benchmark for the same market timestamps.
+- Descriptive fixed-rule comparisons: all gated research alerts, exactly
+  2 confirmations, 3+ confirmations, all 4 confirmations,
+  Discord-delivered subset, BUY subset and SELL subset.
+
+For each policy, the one-hour spacing is applied **after** the policy filter,
+so the individual policy samples use different timestamps; their outcomes
+are not randomized or directly interchangeable.
+
+**No rule is automatically selected or enabled based on this week's dataset.**
+The report never calls a historical hit rate a trading win rate. A week's
+data is insufficient to infer a reliable predictive advantage, and a historical
+holdout **does not replace** a future locked-configuration forward test.
+A positive directional move may be too small to cover costs; short positions
+are not available through Binance spot alone.
+
+### Safe upgrade from V5.2
+
+- Stop the V5.2 process and scheduled task and back up the complete
+  `data/` directory and local `.env` after the bot stops.
+- Extract V5.3 and restore private `data/` and `.env`. Keep
+  `data/security/auth.json` and `data/signals.sqlite3`; don't copy
+  older Python code over newer code.
+- Build a Python virtual environment and install `requirements.txt` if
+  using a new directory. Run `python -m unittest discover -s tests -v`
+  before launching `python bot.py`.
+- Existing private login, Tailscale Serve, and **Smart Notifications** remain
+  unchanged. If you moved the project, update Task Scheduler's start path.
+- The new Validation Lab should appear under Accuracy Lab after login.
+
+### What would justify changing signal rules later
+
+Collect **new** data while keeping the strategy fixed and record complete
+market conditions for both accepted and rejected candidate evaluations.
+Then evaluate predefined filters over separate forward periods, on per-market
+non-overlapping samples, with execution costs and clear degradation
+thresholds. Do not maximize accuracy on the same historical CSV that is
+used to announce an improvement.
