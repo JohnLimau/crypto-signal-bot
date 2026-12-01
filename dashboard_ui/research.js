@@ -133,15 +133,15 @@ async function updateAccuracy(){
       cell.colSpan=8;tr.append(cell);tbody.replaceChildren(tr);return;
     }
     const rows=results.map(row=>{
-      const tr=n("tr"),interval=row.wilson_95_pct;
+      const tr=n("tr");
       const cols=[row.group,row.horizon_minutes+"m",fmt(row.observed,0),
         row.positive_pct==null?"—":fmt(row.positive_pct,1)+"%",
         row.average_move_pct==null?"—":fmt(row.average_move_pct,4)+"%",
         row.median_move_pct==null?"—":fmt(row.median_move_pct,4)+"%",
-        interval?interval[0]+"–"+interval[1]+"%":"—",
+        row.sample_warning?"SMALL SAMPLE":"CORRELATED",
         fmt(row.missed,0)];
       for(let i=0;i<cols.length;i++)tr.append(n("td",i===3&&row.sample_warning?"return-missed":"",cols[i]));
-      if(row.sample_warning)tr.title="Fewer than 30 observed outcomes. Interpret cautiously.";
+      tr.title="Raw signal observations can overlap and are not independent. See Validation Lab for spaced results.";
       return tr;
     });
     tbody.replaceChildren(...rows);
