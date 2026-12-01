@@ -100,7 +100,7 @@ class AuthenticatedDashboardTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.headers["Location"],"/login")
         for path in ("/api/status","/api/history","/api/signals",
                      "/api/performance","/api/export.csv","/api/health",
-                     "/api/research/accuracy","/api/research/replay",
+                     "/api/research/accuracy","/api/research/validation","/api/research/replay",
                      "/assets/app.js","/assets/research.js","/assets/themes.css",
                      "/api/signals/1/blackbox","/api/auth/me"):
             with self.subTest(path=path):
@@ -126,6 +126,11 @@ class AuthenticatedDashboardTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("Secure",cookie,"Loopback HTTP must work for local access")
         async with self.client.get(self.base+"/api/status") as r:
             self.assertEqual(r.status,200)
+        async with self.client.get(self.base+"/api/research/validation?hours=168") as r:
+            self.assertEqual(r.status,200)
+            research=await r.json()
+            self.assertEqual(research["status"],"NO_COMPLETED_DATA")
+            self.assertEqual(research["observed"],0)
         async with self.client.get(self.base+"/api/auth/me") as r:
             self.assertEqual((await r.json())["username"],"testuser")
         async with self.client.post(self.base+"/api/auth/logout",headers={"Origin":self.base}) as r:
