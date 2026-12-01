@@ -407,9 +407,10 @@ class StateStore:
                 "best_pct": round(max(moves), 4) if n else None,
                 "worst_pct": round(min(moves), 4) if n else None,
                 "sample_warning": n < 30,
+                "observations_may_overlap": True,
             })
         return {"hours": hours, "symbol": symbol or "ALL", "groups": results,
-                "disclaimer": "Observed post-alert spot moves, not executed P&L or verified predictive accuracy. Historical data may be missed or pending."}
+                "disclaimer": "Raw observed price moves are overlapping and not independent. Wilson ranges are descriptive only and must not be treated as valid inferential confidence intervals; see the one-hour-spaced Validation Lab. No executed P&L, trading costs, or verified predictive accuracy."}
 
     def validation_lab(self, hours: int = 168, symbol: str = "") -> dict:
         """Read 60m outcomes, including quiet signals, for honest validation.
