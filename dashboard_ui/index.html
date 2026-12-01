@@ -26,6 +26,7 @@
       <a href="#signals" class="nav-item" data-nav="signals"><span class="nav-glyph">≡</span> Signal history</a>
       <a href="#orderflow" class="nav-item" data-nav="orderflow"><span class="nav-glyph">◉</span> Order flow</a>
       <a href="#accuracy" class="nav-item" data-nav="accuracy"><span class="nav-glyph">▤</span> Accuracy Lab</a>
+      <a href="#validation" class="nav-item" data-nav="validation"><span class="nav-glyph">◷</span> Validation Lab</a>
       <a href="#replay" class="nav-item" data-nav="replay"><span class="nav-glyph">▷</span> Replay / Paper</a>
       <a href="#system" class="nav-item" data-nav="system"><span class="nav-glyph">⚙</span> System health</a>
     </nav>
@@ -35,7 +36,7 @@
         <div><strong id="sidebarStatus">Connecting…</strong><small id="sidebarDetails">Waiting for live feed</small></div>
       </div>
       <p>PERSONAL / RESEARCH TERMINAL<br>SPOT DATA • ALERTS ONLY</p>
-      <span class="version">BUILD V5.2 · SMART NOTIFICATIONS</span>
+      <span class="version">BUILD V5.3 · VALIDATION LAB</span>
     </div>
   </aside>
 
@@ -169,6 +170,35 @@
           </table>
         </div>
         <p class="panel-footnote">Wilson interval describes uncertainty in observed positive fractions. Small samples and market regimes limit inference; no actual execution, fees, slippage or profit is implied.</p>
+      </div>
+    </section>
+
+    <section id="validation" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">RESEARCH / CHRONOLOGICAL HOLDOUT</p>
+          <h2>Validation Lab</h2>
+          <p class="section-sub">Check repeated signal bias, split early vs later historical records, and compare existing rules without secretly tuning them.</p>
+        </div>
+        <span class="pill-neutral">UNVERIFIED / NO AUTOTRADING</span>
+      </div>
+      <div class="panel">
+        <div class="research-controls">
+          <label>Market<select id="validationSymbol"><option value="">All markets</option></select></label>
+          <label>Period<select id="validationPeriod"><option value="24">24 hours</option><option value="72">3 days</option><option value="168" selected>7 days</option><option value="720">30 days</option><option value="0">All time</option></select></label>
+          <button class="button button-quiet" id="validationRefresh" type="button">↻ Recheck evidence</button>
+        </div>
+        <p id="validationOverview" class="panel-footnote">Waiting for completed 60-minute observations…</p>
+        <div class="table-scroll">
+          <table aria-label="Chronological historical holdout comparison">
+            <thead><tr>
+              <th>FIXED POLICY</th><th>EARLIER N</th><th>EARLIER POSITIVE</th><th>LATER N</th>
+              <th>LATER POSITIVE</th><th>LATER AVG MOVE</th><th>MARKET LONG BASELINE</th>
+            </tr></thead>
+            <tbody id="validationBody"><tr><td class="table-empty" colspan="7">Collecting validation evidence…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="panel-footnote" id="validationCaveat">Each policy is sampled at most once per hour per market. Historical results are not independent live forecasts or trading returns. All comparisons exclude fees and slippage.</p>
       </div>
     </section>
 
