@@ -407,9 +407,60 @@ class StateStore:
                 "best_pct": round(max(moves), 4) if n else None,
                 "worst_pct": round(min(moves), 4) if n else None,
                 "sample_warning": n < 30,
+                "observations_may_overlap": True,
             })
         return {"hours": hours, "symbol": symbol or "ALL", "groups": results,
-                "disclaimer": "Observed post-alert spot moves, not executed P&L or verified predictive accuracy. Historical data may be missed or pending."}
+                "disclaimer": "Raw observed price moves are overlapping and not independent. Wilson ranges are descriptive only and must not be treated as valid inferential confidence intervals; see the one-hour-spaced Validation Lab. No executed P&L, trading costs, or verified predictive accuracy."}
+
+    def validation_lab(self, hours: int = 168, symbol: str = "") -> dict:
+        """Read 60m outcomes, including quiet signals, for honest validation.
+
+        Historical rows are never modified and no live strategy parameter is
+        trained, fitted or promoted from this report.
+        """
+        from validation_lab import evaluate_validation
+        if hours not in (0, 24, 72, 168, 720):
+            raise ValueError("Invalid validation window")
+        if symbol and (not symbol.isalnum() or len(symbol) > 20):
+            raise ValueError("Invalid symbol")
+        clauses = []
+        args = []
+        if hours:
+            clauses.append("a.sent_at >= ?")
+            args.append(time.time() - hours * 3600)
+        if symbol:
+            clauses.append("a.symbol = ?")
+            args.append(symbol.upper())
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self.db.execute(
+            """SELECT a.id,a.symbol,a.side,a.sent_at,a.factors,
+                      a.discord_status,o.status,o.directional_move_pct
+               FROM alerts a LEFT JOIN signal_outcomes o
+                 ON o.alert_id=a.id AND o.horizon_minutes=60""" +
+            where + " ORDER BY a.sent_at,a.id LIMIT 50001", args).fetchall()
+        truncated = len(rows) > 50000
+        if truncated:
+            rows = rows[:50000]
+        records = []
+        statuses = {"observed": 0, "missed": 0, "pending": 0}
+        for aid, sym, side, at, factors, discord, status, move in rows:
+            status = status or "pending"
+            if status not in statuses:
+                continue
+            statuses[status] += 1
+            if status == "observed" and move is not None:
+                records.append({
+                    "id": aid, "symbol": sym, "side": side, "epoch": at,
+                    "move": move, "factor_count": len(
+                        [x for x in (factors or "").split(", ") if x.strip()]),
+                    "discord_status": discord,
+                })
+        result = evaluate_validation(
+            records, total=len(rows), missed=statuses["missed"],
+            pending=statuses["pending"], truncated=truncated)
+        result["symbol"] = symbol or "ALL"
+        result["window_hours"] = hours
+        return result
 
     def close(self):
         self.db.close()

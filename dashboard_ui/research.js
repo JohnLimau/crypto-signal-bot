@@ -62,10 +62,10 @@ function chart(points,field,height=100){
   return svg;
 }
 function syncSymbols(symbols){
-  for(const id of ["accuracySymbol","replaySymbol"]){
+  for(const id of ["accuracySymbol","validationSymbol","replaySymbol"]){
     const select=$(id),old=select.value;
     const allowed=Object.keys(symbols);
-    const prefix=id==="accuracySymbol"?"All markets":"Choose market";
+    const prefix=id==="replaySymbol"?"Choose market":"All markets";
     select.replaceChildren();
     const first=n("option","",prefix);first.value="";select.append(first);
     for(const symbol of allowed){const opt=n("option","",symbol);opt.value=symbol;select.append(opt);}
@@ -133,21 +133,75 @@ async function updateAccuracy(){
       cell.colSpan=8;tr.append(cell);tbody.replaceChildren(tr);return;
     }
     const rows=results.map(row=>{
-      const tr=n("tr"),interval=row.wilson_95_pct;
+      const tr=n("tr");
       const cols=[row.group,row.horizon_minutes+"m",fmt(row.observed,0),
         row.positive_pct==null?"—":fmt(row.positive_pct,1)+"%",
         row.average_move_pct==null?"—":fmt(row.average_move_pct,4)+"%",
         row.median_move_pct==null?"—":fmt(row.median_move_pct,4)+"%",
-        interval?interval[0]+"–"+interval[1]+"%":"—",
+        row.sample_warning?"SMALL SAMPLE":"CORRELATED",
         fmt(row.missed,0)];
       for(let i=0;i<cols.length;i++)tr.append(n("td",i===3&&row.sample_warning?"return-missed":"",cols[i]));
-      if(row.sample_warning)tr.title="Fewer than 30 observed outcomes. Interpret cautiously.";
+      tr.title="Raw signal observations can overlap and are not independent. See Validation Lab for spaced results.";
       return tr;
     });
     tbody.replaceChildren(...rows);
   }catch(err){
     const row=n("tr"),cell=n("td","table-empty","Accuracy Lab unavailable: "+err.message);
     cell.colSpan=8;row.append(cell);$("accuracyBody").replaceChildren(row);
+  }
+}
+async function updateValidation(){
+  const q=new URLSearchParams({
+    hours:$("validationPeriod").value,symbol:$("validationSymbol").value
+  });
+  try{
+    const data=await api("/api/research/validation?"+q);
+    const all=data.all_observations||{},spaced=data.spaced_observations||{};
+    const rate=o=>o?.positive_pct==null?"—":fmt(o.positive_pct,1)+"%";
+    const move=o=>o?.avg_directional_move_pct==null?"—":
+      (o.avg_directional_move_pct>=0?"+":"")+fmt(o.avg_directional_move_pct,4)+"%";
+    const longMove=o=>o?.avg_always_buy_move_pct==null?"—":
+      (o.avg_always_buy_move_pct>=0?"+":"")+fmt(o.avg_always_buy_move_pct,4)+"%";
+    $("validationOverview").textContent=
+      "60m observed: "+fmt(data.observed,0)+" / "+fmt(data.total_signals,0)+
+      " (pending "+fmt(data.pending,0)+", missed "+fmt(data.missed,0)+"). "+
+      "Raw positive: "+rate(all)+" across "+fmt(all.observed,0)+
+      " observations. Spaced positive: "+rate(spaced)+" across "+
+      fmt(spaced.observed,0)+" observations, "+fmt(data.days_covered,1)+" days. "+
+      (data.status==="INSUFFICIENT_FORWARD_EVIDENCE"?
+        "NOT VALIDATED: more fresh data needed.":"RESEARCH ONLY: no proven trading edge.")+
+      (data.truncated?" WARNING: limited to 50,000 records.":"");
+    const entries=data.policies||[];
+    if(!entries.length){
+      const row=n("tr"),cell=n("td","table-empty",
+        "No completed observations. Leave ZEUS collecting live market follow-through.");
+      cell.colSpan=7;row.append(cell);$("validationBody").replaceChildren(row);return;
+    }
+    const rows=entries.map(policy=>{
+      const tr=n("tr"),a=policy.training||{},b=policy.holdout||{};
+      const vals=[policy.name,fmt(a.observed,0),rate(a),
+        fmt(b.observed,0),rate(b),move(b),longMove(b)];
+      for(let i=0;i<vals.length;i++){
+        const cls=(i===4||i===5)&&policy.holdout_sample_warning?
+          "return-missed":"";
+        tr.append(n("td",cls,vals[i]));
+      }
+      if(policy.holdout_sample_warning)
+        tr.title="Fewer than 40 later spaced observations. High uncertainty.";
+      return tr;
+    });
+    $("validationBody").replaceChildren(...rows);
+    $("validationCaveat").textContent=
+      "Earlier outcomes end at least 60 minutes before the split; later records start at "+
+      (data.split_epoch?when(data.split_epoch):"an unavailable time")+
+      ". Each policy uses different signal timestamps and a one-hour "+
+      "per-market spacing rule. Market-long is always BUY at the same times. "+
+      "Markets can move together. Historical holdout is not a live test; "+
+      "no transaction costs or executed trades are included.";
+  }catch(err){
+    $("validationOverview").textContent="Validation Lab unavailable: "+err.message;
+    const tr=n("tr"),td=n("td","table-empty","Could not load validation data.");
+    td.colSpan=7;tr.append(td);$("validationBody").replaceChildren(tr);
   }
 }
 const paper={points:[],idx:0,cash:10000,quantity:0,entryNotional:0,
@@ -246,9 +300,13 @@ function init(){
   $("accuracyPeriod").addEventListener("change",updateAccuracy);
   $("accuracySymbol").addEventListener("change",updateAccuracy);
   $("accuracyRefresh").addEventListener("click",updateAccuracy);
-  updateFlow().then(updateAccuracy);
+  $("validationPeriod").addEventListener("change",updateValidation);
+  $("validationSymbol").addEventListener("change",updateValidation);
+  $("validationRefresh").addEventListener("click",updateValidation);
+  updateFlow().then(()=>Promise.all([updateAccuracy(),updateValidation()]));
   setInterval(updateFlow,10000);
   setInterval(updateAccuracy,30000);
+  setInterval(updateValidation,120000);
 }
 document.addEventListener("DOMContentLoaded",init);
 })();
