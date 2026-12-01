@@ -155,7 +155,7 @@
 
     <section id="accuracy" class="section">
       <div class="section-head">
-        <div><p class="eyebrow">EVIDENCE / FORWARD OBSERVATIONS</p><h2>Signal Accuracy Lab</h2><p class="section-sub">Directional price follow-through with sample sizes and statistical uncertainty, not a verified win rate.</p></div>
+        <div><p class="eyebrow">EVIDENCE / FORWARD OBSERVATIONS</p><h2>Signal Accuracy Lab</h2><p class="section-sub">Directional price follow-through with sample sizes. Repeated signals are correlated; this is not a verified win rate.</p></div>
       </div>
       <div class="panel">
         <div class="research-controls">
@@ -165,11 +165,11 @@
         </div>
         <div class="table-scroll">
           <table aria-label="Signal directional research">
-            <thead><tr><th>GROUP</th><th>HORIZON</th><th>OBSERVED</th><th>POSITIVE</th><th>AVG MOVE</th><th>MEDIAN</th><th>95% INTERVAL</th><th>MISSED</th></tr></thead>
+            <thead><tr><th>GROUP</th><th>HORIZON</th><th>OBSERVED</th><th>POSITIVE</th><th>AVG MOVE</th><th>MEDIAN</th><th>DATA CAUTION</th><th>MISSED</th></tr></thead>
             <tbody id="accuracyBody"><tr><td colspan="8" class="table-empty">Collecting research…</td></tr></tbody>
           </table>
         </div>
-        <p class="panel-footnote">Wilson interval describes uncertainty in observed positive fractions. Small samples and market regimes limit inference; no actual execution, fees, slippage or profit is implied.</p>
+        <p class="panel-footnote">Raw signals often overlap the same price move, so ordinary binomial confidence intervals are misleading. Use Validation Lab for one-hour-spaced historical comparisons. No executed trades, fees, slippage, or profit is implied.</p>
       </div>
     </section>
 
