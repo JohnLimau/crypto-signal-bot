@@ -5,6 +5,7 @@ import asyncio
 import logging
 import aiohttp
 from strategy import Candidate
+from momentum_lab import assess_context
 
 log = logging.getLogger(__name__)
 
@@ -12,6 +13,12 @@ log = logging.getLogger(__name__)
 def format_alert(c: Candidate) -> str:
     f, t = c.flow, c.technical
     icon = "🟢" if c.side == "BUY" else "🔴"
+    context = assess_context(c.side, t)
+    delta = context["rsi_3m_change"]
+    rsi_line = (
+        "Not available" if delta is None
+        else f"{delta:+.2f} pts / 3 closed min"
+    )
     when = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).strftime("%d %b %Y, %I:%M:%S %p MYT")
     return (f"{icon} **{c.side} SIGNAL | {c.symbol}**\n"
             f"Price now: **${f.price:,.6f}** (not a guaranteed entry)\n"
@@ -22,7 +29,9 @@ def format_alert(c: Candidate) -> str:
             f"EMA9 / EMA21: `{t.ema_fast:.4f} / {t.ema_slow:.4f}` | RSI14: `{t.rsi:.1f}`\n"
             f"Volume vs last 20m: `{t.volume_ratio:.2f}x` | Bid/ask liquidity: `{t.bid_ask_ratio:.2f}x`\n"
             f"Confirmations ({len(c.factors)}/4): {', '.join(c.factors)}\n"
-            f"Time: {when}\n"
+            f"RSI research: {rsi_line} | divergence: {context['divergence']}\\n"
+            f"Setup context: {context['label']} (not a confidence score)\\n"
+            f"Time: {when}\\n"
             "*Research alert only. Not financial advice, not an automatic order.*")
 
 
