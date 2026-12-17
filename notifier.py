@@ -29,9 +29,9 @@ def format_alert(c: Candidate) -> str:
             f"EMA9 / EMA21: `{t.ema_fast:.4f} / {t.ema_slow:.4f}` | RSI14: `{t.rsi:.1f}`\n"
             f"Volume vs last 20m: `{t.volume_ratio:.2f}x` | Bid/ask liquidity: `{t.bid_ask_ratio:.2f}x`\n"
             f"Confirmations ({len(c.factors)}/4): {', '.join(c.factors)}\n"
-            f"RSI research: {rsi_line} | divergence: {context['divergence']}\\n"
-            f"Setup context: {context['label']} (not a confidence score)\\n"
-            f"Time: {when}\\n"
+            f"RSI research: {rsi_line} | divergence: {context['divergence']}\n"
+            f"Setup context: {context['label']} (not a confidence score)\n"
+            f"Time: {when}\n"
             "*Research alert only. Not financial advice, not an automatic order.*")
 
 
