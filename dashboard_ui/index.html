@@ -25,6 +25,7 @@
       <a href="#performance" class="nav-item" data-nav="performance"><span class="nav-glyph">▥</span> Performance</a>
       <a href="#signals" class="nav-item" data-nav="signals"><span class="nav-glyph">≡</span> Signal history</a>
       <a href="#orderflow" class="nav-item" data-nav="orderflow"><span class="nav-glyph">◉</span> Order flow</a>
+      <a href="#momentum" class="nav-item" data-nav="momentum"><span class="nav-glyph">↗</span> RSI Momentum</a>
       <a href="#accuracy" class="nav-item" data-nav="accuracy"><span class="nav-glyph">▤</span> Accuracy Lab</a>
       <a href="#validation" class="nav-item" data-nav="validation"><span class="nav-glyph">◷</span> Validation Lab</a>
       <a href="#replay" class="nav-item" data-nav="replay"><span class="nav-glyph">▷</span> Replay / Paper</a>
@@ -36,7 +37,7 @@
         <div><strong id="sidebarStatus">Connecting…</strong><small id="sidebarDetails">Waiting for live feed</small></div>
       </div>
       <p>PERSONAL / RESEARCH TERMINAL<br>SPOT DATA • ALERTS ONLY</p>
-      <span class="version">BUILD V5.3 · VALIDATION LAB</span>
+      <span class="version">BUILD V5.4 · RSI MOMENTUM LAB</span>
     </div>
   </aside>
 
@@ -151,6 +152,35 @@
       </div>
       <div id="flowLabMarkets" class="flow-lab-grid"><p class="empty-copy">Waiting for market stream…</p></div>
       <p class="panel-footnote">Large aggregate events are not identified wallets, confirmed whales, or trade recommendations. CVD resets after reconnects/restarts and tracks only this Binance spot feed.</p>
+    </section>
+
+    <section id="momentum" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">RESEARCH / CONFIRMED CANDLE PIVOTS</p>
+          <h2>RSI Momentum Lab</h2>
+          <p class="section-sub">Find momentum shifts and recently confirmed regular RSI/price divergences. These patterns are not independently reliable trading instructions.</p>
+        </div>
+        <span class="pill-neutral">RESEARCH ONLY</span>
+      </div>
+      <div class="panel">
+        <div class="research-controls">
+          <label>Market<select id="momentumSymbol"><option value="">All markets</option></select></label>
+          <label>Period<select id="momentumPeriod"><option value="24">24 hours</option><option value="72">3 days</option><option value="168" selected>7 days</option><option value="720">30 days</option><option value="0">All time</option></select></label>
+          <button class="button button-quiet" type="button" id="momentumRefresh">↻ Refresh research</button>
+        </div>
+        <p id="momentumOverview" class="panel-footnote">Collecting new decision-time RSI divergence evidence…</p>
+        <div class="table-scroll">
+          <table aria-label="Observed outcomes by RSI momentum context">
+            <thead><tr>
+              <th>RSI SETUP</th><th>SIGNALS</th><th>OBSERVED</th><th>SPACED N</th>
+              <th>SPACED POSITIVE</th><th>SPACED AVG MOVE</th><th>DATA CAUTION</th>
+            </tr></thead>
+            <tbody id="momentumBody"><tr><td class="table-empty" colspan="7">No new momentum evidence yet.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="panel-footnote">A regular divergence requires two price swing points, RSI disagreement, and two CLOSED candles after the second swing to confirm it. The lab compares historical qualified signals only; old signals without a V5.4 snapshot are excluded. More positive-direction outcomes are not proof of profitable trading.</p>
+      </div>
     </section>
 
     <section id="accuracy" class="section">
