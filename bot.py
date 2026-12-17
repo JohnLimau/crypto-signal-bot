@@ -23,7 +23,7 @@ from strategy import evaluate
 from blackbox import capture_evidence
 from flow_lab import FlowResearch
 from local_auth import LocalAuth
-from momentum_lab import momentum_metrics, assess_context
+from momentum_lab import momentum_metrics
 from state import SignalGate, StateStore
 from notifier import send_alert, format_alert, format_digest
 from dashboard import start_dashboard
