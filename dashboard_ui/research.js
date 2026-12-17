@@ -62,7 +62,7 @@ function chart(points,field,height=100){
   return svg;
 }
 function syncSymbols(symbols){
-  for(const id of ["accuracySymbol","validationSymbol","replaySymbol"]){
+  for(const id of ["accuracySymbol","validationSymbol","momentumSymbol","replaySymbol"]){
     const select=$(id),old=select.value;
     const allowed=Object.keys(symbols);
     const prefix=id==="replaySymbol"?"Choose market":"All markets";
@@ -91,6 +91,17 @@ function flowCard(symbol,details){
   const tf=n("p","flow-lab-caption",
     "EMA trend: 1m "+(details.trend||"UNKNOWN")+" · 5m "+(details.trend_5m||"UNKNOWN")+" · 15m "+(details.trend_15m||"UNKNOWN"));
   c.append(tf);
+  const rsiChange=details.rsi_delta_3m;
+  const delta=(rsiChange==null?"—":
+    (rsiChange>=0?"+":"")+fmt(rsiChange,2)+" pts");
+  c.append(n("p","flow-lab-caption","RSI-14: "+
+    (details.rsi==null?"—":fmt(details.rsi,2))+
+    " · 3m change: "+delta+" · "+(details.rsi_direction||"UNKNOWN")));
+  const divergence=details.rsi_divergence||"UNKNOWN";
+  const age=details.rsi_divergence_age_bars;
+  c.append(n("p","flow-lab-caption","RSI/price divergence: "+divergence+
+    (age==null?"":" · "+fmt(age,0)+" closed bars ago")+
+    " (research only; confirmed pivots)"));
   c.append(n("h3","", "Large aggregate trade events"));
   const radar=n("div","flow-radar-list"),events=details.large_trade_events||[];
   if(!events.length)radar.append(n("p","flow-lab-caption","None recorded above the threshold this session."));
@@ -148,6 +159,40 @@ async function updateAccuracy(){
   }catch(err){
     const row=n("tr"),cell=n("td","table-empty","Accuracy Lab unavailable: "+err.message);
     cell.colSpan=8;row.append(cell);$("accuracyBody").replaceChildren(row);
+  }
+}
+async function updateMomentum(){
+  const q=new URLSearchParams({
+    hours:$("momentumPeriod").value,symbol:$("momentumSymbol").value
+  });
+  try{
+    const data=await api("/api/research/momentum?"+q);
+    $("momentumOverview").textContent=
+      "Signals in period: "+fmt(data.total_signals,0)+
+      " · V5.4 snapshots: "+fmt(data.with_momentum_evidence,0)+
+      " · old snapshots excluded: "+fmt(data.legacy_without_momentum_evidence,0)+
+      (data.status==="AWAITING_NEW_MOMENTUM_EVIDENCE"?
+       ". No V5.4 RSI history yet. Leave ZEUS monitoring to collect it.":" · Research only; no accuracy guarantee.")+
+      (data.truncated?" · CAUTION: capped at 50,000 rows.":"");
+    const rows=(data.cohorts||[]).map(x=>{
+      const tr=n("tr"),values=[
+        x.name,fmt(x.signals,0),fmt(x.observed,0),
+        fmt(x.spaced_observed,0),
+        x.spaced_positive_pct==null?"—":fmt(x.spaced_positive_pct,1)+"%",
+        x.spaced_average_move_pct==null?"—":
+          (x.spaced_average_move_pct>=0?"+":"")+fmt(x.spaced_average_move_pct,4)+"%",
+        x.sample_warning?"SMALL SAMPLE":"CORRELATED"
+      ];
+      for(let i=0;i<values.length;i++)
+        tr.append(n("td",i===6&&x.sample_warning?"return-missed":"",values[i]));
+      tr.title="Observed 60m price moves after research signals; not live trades. Spacing per market reduces but does not remove correlation.";
+      return tr;
+    });
+    $("momentumBody").replaceChildren(...rows);
+  }catch(err){
+    $("momentumOverview").textContent="Momentum research unavailable: "+err.message;
+    const tr=n("tr"),cell=n("td","table-empty","Could not load research.");
+    cell.colSpan=7;tr.append(cell);$("momentumBody").replaceChildren(tr);
   }
 }
 async function updateValidation(){
@@ -300,13 +345,17 @@ function init(){
   $("accuracyPeriod").addEventListener("change",updateAccuracy);
   $("accuracySymbol").addEventListener("change",updateAccuracy);
   $("accuracyRefresh").addEventListener("click",updateAccuracy);
+  $("momentumPeriod").addEventListener("change",updateMomentum);
+  $("momentumSymbol").addEventListener("change",updateMomentum);
+  $("momentumRefresh").addEventListener("click",updateMomentum);
   $("validationPeriod").addEventListener("change",updateValidation);
   $("validationSymbol").addEventListener("change",updateValidation);
   $("validationRefresh").addEventListener("click",updateValidation);
-  updateFlow().then(()=>Promise.all([updateAccuracy(),updateValidation()]));
+  updateFlow().then(()=>Promise.all([updateAccuracy(),updateValidation(),updateMomentum()]));
   setInterval(updateFlow,10000);
   setInterval(updateAccuracy,30000);
   setInterval(updateValidation,120000);
+  setInterval(updateMomentum,120000);
 }
 document.addEventListener("DOMContentLoaded",init);
 })();
