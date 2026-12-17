@@ -1,4 +1,4 @@
-"""ZEUS Black Box V4: read-only, decision-time evidence for delivered signals.
+"""ZEUS Black Box: read-only, decision-time evidence for gated research signals.
 
 Records exactly what the strategy saw, not future price movement or a probability.
 This module never changes the BUY/SELL decision.
@@ -6,12 +6,13 @@ This module never changes the BUY/SELL decision.
 from datetime import datetime, timezone
 
 from strategy import Candidate, factor_checks
+from momentum_lab import assess_context
 
 
 def capture_evidence(candidate: Candidate, cfg, decision_epoch: float) -> dict:
     """Capture an immutable JSON-compatible snapshot BEFORE webhook delivery.
 
-    The store persists this evidence only if the alert was delivered/printed.
+    The store persists this evidence with every gated research signal.
     All checks use the same canonical strategy function, avoiding logic drift.
     """
     f, t = candidate.flow, candidate.technical
@@ -53,6 +54,7 @@ def capture_evidence(candidate: Candidate, cfg, decision_epoch: float) -> dict:
                       "passed": t.trend_5m == trend and t.trend_15m == trend,
                       "observed": f"5m {t.trend_5m}, 15m {t.trend_15m}",
                       "required": f"both {trend}"})
+    context = assess_context(side, t)
     direction_checks = [{"name": name, "passed": bool(passed)}
                         for name, passed in checks.items()]
     return {
@@ -81,6 +83,10 @@ def capture_evidence(candidate: Candidate, cfg, decision_epoch: float) -> dict:
             "trend_5m": t.trend_5m,
             "trend_15m": t.trend_15m,
             "rsi_14": t.rsi,
+            "rsi_delta_3m": t.rsi_delta_3m,
+            "rsi_momentum": t.rsi_direction,
+            "rsi_divergence": t.rsi_divergence,
+            "rsi_divergence_age_bars": t.rsi_divergence_age_bars,
             "volume_ratio": t.volume_ratio,
             "bid_ask_liquidity_ratio": t.bid_ask_ratio,
             "spread_bps": t.spread_bps,
@@ -88,6 +94,7 @@ def capture_evidence(candidate: Candidate, cfg, decision_epoch: float) -> dict:
                 t.last_closed_ms / 1000, timezone.utc).isoformat(),
         },
         "rules": rules,
+        "momentum_context": context,
         "directional_checks": direction_checks,
         "passed_directional_checks": sum(bool(v) for v in checks.values()),
         "required_directional_checks": cfg.min_confirming_factors,
