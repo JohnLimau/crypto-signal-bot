@@ -209,6 +209,12 @@ async def start_dashboard(host: str, port: int, snapshot_fn, history_fn, store=N
         symbol, _side, hours, _limit, _offset = filters(request, snapshot_fn)
         return web.json_response(store.validation_lab(hours=hours, symbol=symbol))
 
+    async def momentum_lab(request):
+        if store is None:
+            raise web.HTTPServiceUnavailable(text="Research storage unavailable")
+        symbol, _side, hours, _limit, _offset = filters(request, snapshot_fn)
+        return web.json_response(store.momentum_lab(hours=hours, symbol=symbol))
+
     async def replay(request):
         if store is None:
             raise web.HTTPServiceUnavailable(text="Research storage unavailable")
@@ -279,6 +285,7 @@ async def start_dashboard(host: str, port: int, snapshot_fn, history_fn, store=N
     app.router.add_get("/api/performance", performance)
     app.router.add_get("/api/research/accuracy", accuracy_lab)
     app.router.add_get("/api/research/validation", validation_lab)
+    app.router.add_get("/api/research/momentum", momentum_lab)
     app.router.add_get("/api/research/replay", replay)
     app.router.add_get("/api/export.csv", export_csv)
     app.router.add_get("/api/health", health)

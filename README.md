@@ -402,3 +402,68 @@ Then evaluate predefined filters over separate forward periods, on per-market
 non-overlapping samples, with execution costs and clear degradation
 thresholds. Do not maximize accuracy on the same historical CSV that is
 used to announce an improvement.
+
+## ZEUS V5.4 — RSI Momentum Lab (exploratory, no auto-execution)
+
+### What's new
+
+- **3-minute RSI-14 change** from *closed one-minute candles only*, with
+  RISING (change ≥2 points), FALLING (≤−2 points), and FLAT labels.
+  These are descriptive exploratory cutoffs, not fitted to our previous CSV.
+- **Regular RSI/price divergence:** confirmed price swing highs/lows
+  require **two later CLOSED bars** on each side to establish a local
+  pivot. It compares RSI at the *same* two pivot timestamps:
+  - BULLISH: lower price low by at least 0.12%, but RSI at least 3 points higher.
+  - BEARISH: higher price high by at least 0.12%, but RSI at least 3 points lower.
+  - Pivots must be 4–32 bars apart, and the latest one within 12 closed bars.
+  - NONE means no recent qualifying divergence; UNKNOWN means insufficient data.
+  - Parameters are exploratory and **not optimized or validated**.
+- **Context labels (not scores/probabilities):** TREND_ALIGNED,
+  REVERSAL_WATCH, DIVERGENCE_CAUTION, COUNTER_TREND, MIXED and
+  INSUFFICIENT_CONTEXT. Comparisons use the existing 5m/15m EMA context.
+- New signal evidence captures momentum context at decision time,
+  including quiet signals. New Discord messages include the context
+  label without changing which events get sent.
+- Command Center includes a live RSI reading in Order Flow, a dedicated
+  **RSI Momentum Lab**, and context details in each new signal's Black Box.
+- Local-authenticated read-only `/api/research/momentum?hours=168`
+  groups outcomes by signal context. It counts pending and missed readings
+  and uses at most one completed 60-minute observation per market
+  within each cohort, to reduce repeated signal observations.
+- **V5.3's strategy thresholds, Discord Smart Notifications, database
+  schema, login, and Tailscale setup remain unchanged.** It creates no
+  orders, exchanges no credentials, and does not upload your research data.
+
+**Research limitation:** This is not yet an accuracy enhancement.
+RSI divergence can remain present as prices continue against it, and RSI
+can remain overbought or oversold in powerful trends. The first V5.4
+outcomes will be new data; V5.3 and older rows won't retroactively receive
+RSI labels. The Momentum Lab has correlated markets and nonrandom groups,
+so its observed rates cannot prove future success or net profitability.
+
+### Upgrade from V5.3
+
+1. Shut down ZEUS and disable its scheduled task; make a copy of the
+   entire `data/` folder and private `.env` *after* ZEUS stops.
+2. Extract the V5.4 branch and restore your existing `.env` and `data/`
+   including `security/auth.json` and `signals.sqlite3`.
+3. Set up a fresh virtual environment if using a new folder, and install
+   requirements: `py -3 -m venv .venv` and
+   `.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt`.
+4. Run `.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v`.
+5. Start ZEUS: `.\\.venv\\Scripts\\python.exe bot.py`.
+   Verify the new sidebar item, account login, saved signal history and
+   Discord alerts. Update Task Scheduler paths if you changed the folder.
+6. Restore auto-start only after a clean local run. Keep your V5.3 backup.
+
+### Next experimental hypotheses (not enabled by this release)
+
+- Test continuation signals only when the 5m and 15m EMA trend agrees
+  and RSI slope supports the alert direction.
+- Evaluate divergence as a **caution** in strong trends rather than an
+  immediate reversal trigger.
+- Measure realistic execution costs, price spread, and adverse excursion
+  before promoting any rule from research mode.
+- Compare distinct, time-separated holdout periods with at least one
+  event per market per horizon, then lock a promising strategy and
+  test it *prospectively* before claiming an improvement.

@@ -23,6 +23,7 @@ from strategy import evaluate
 from blackbox import capture_evidence
 from flow_lab import FlowResearch
 from local_auth import LocalAuth
+from momentum_lab import momentum_metrics
 from state import SignalGate, StateStore
 from notifier import send_alert, format_alert, format_digest
 from dashboard import start_dashboard
@@ -95,6 +96,10 @@ class SignalBot:
                 "window_covered_seconds": round(flow.window_covered_seconds, 1) if flow else None,
                 "trend": ("UP" if tech.ema_fast > tech.ema_slow else "DOWN") if technical_fresh else None,
                 "rsi": round(tech.rsi, 2) if technical_fresh else None,
+                "rsi_delta_3m": tech.rsi_delta_3m if technical_fresh else None,
+                "rsi_direction": tech.rsi_direction if technical_fresh else "UNKNOWN",
+                "rsi_divergence": tech.rsi_divergence if technical_fresh else "UNKNOWN",
+                "rsi_divergence_age_bars": tech.rsi_divergence_age_bars if technical_fresh else None,
                 "ema_fast": round(tech.ema_fast, 8) if technical_fresh else None,
                 "ema_slow": round(tech.ema_slow, 8) if technical_fresh else None,
                 "volume_ratio": round(tech.volume_ratio, 3) if technical_fresh else None,
@@ -171,11 +176,15 @@ class SignalBot:
             now_ms = int(time.time() * 1000)
             fast, slow, rsi_v, volume, closed_ms = candles_metrics(candles, now_ms)
             ratio, spread = book_metrics(book)
+            momentum = momentum_metrics(candles, now_ms)
             tick = time.monotonic()
             trend_5m = timeframe_trend(five, now_ms) if isinstance(five, list) else "UNKNOWN"
             trend_15m = timeframe_trend(fifteen, now_ms) if isinstance(fifteen, list) else "UNKNOWN"
             self.technical[symbol] = Technical(fast, slow, rsi_v, volume, ratio, spread, tick, tick, closed_ms,
-                                               trend_5m, trend_15m)
+                                               trend_5m, trend_15m,
+                                               momentum.rsi_delta_3m, momentum.rsi_direction,
+                                               momentum.divergence, momentum.divergence_age_bars,
+                                               momentum.divergence_pivot_ms)
             self.last_market_ok[symbol] = tick
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             self.last_error = f"Market fetch {symbol}: {exc}"
