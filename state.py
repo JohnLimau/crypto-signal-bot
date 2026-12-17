@@ -462,6 +462,58 @@ class StateStore:
         result["window_hours"] = hours
         return result
 
+    def momentum_lab(self, hours: int = 168, symbol: str = "") -> dict:
+        """Research cohorts by the momentum context captured at signal time.
+
+        Read-only: no retroactive recomputation, trading, or changes to
+        already recorded Black Box evidence.
+        """
+        from momentum_research import momentum_report
+        if hours not in (0, 24, 72, 168, 720):
+            raise ValueError("Invalid momentum research window")
+        if symbol and (not symbol.isalnum() or len(symbol) > 20):
+            raise ValueError("Invalid symbol")
+        conditions, args = [], []
+        if hours:
+            conditions.append("a.sent_at >= ?")
+            args.append(time.time() - hours * 3600)
+        if symbol:
+            conditions.append("a.symbol = ?")
+            args.append(symbol.upper())
+        where = " WHERE " + " AND ".join(conditions) if conditions else ""
+        rows = self.db.execute(
+            """SELECT a.id,a.symbol,a.side,a.sent_at,e.payload_json,
+                      o.status,o.directional_move_pct
+               FROM alerts a
+               LEFT JOIN alert_evidence e ON e.alert_id=a.id
+               LEFT JOIN signal_outcomes o
+                 ON o.alert_id=a.id AND o.horizon_minutes=60""" +
+            where + " ORDER BY a.sent_at,a.id LIMIT 50001", args).fetchall()
+        truncated = len(rows) > 50000
+        if truncated:
+            rows = rows[:50000]
+        events, legacy = [], 0
+        for aid, sym, side, at, evidence, status, move in rows:
+            context = None
+            if evidence:
+                try:
+                    context = json.loads(evidence).get("momentum_context")
+                except (json.JSONDecodeError, TypeError):
+                    context = None
+            if not isinstance(context, dict) or context.get("research_only") is not True:
+                legacy += 1
+                continue
+            events.append({
+                "id": aid, "symbol": sym, "side": side, "epoch": at,
+                "context_label": context.get("label", "INSUFFICIENT_CONTEXT"),
+                "status": status or "pending", "move": move,
+            })
+        result = momentum_report(
+            events, total=len(rows), legacy=legacy, truncated=truncated)
+        result["symbol"] = symbol or "ALL"
+        result["window_hours"] = hours
+        return result
+
     def close(self):
         self.db.close()
 
