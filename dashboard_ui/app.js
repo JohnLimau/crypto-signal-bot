@@ -261,9 +261,23 @@ function renderBlackBox(data){
       evidenceRow("EMA 9 / EMA 21",fmt(t.ema_9,5)+" / "+fmt(t.ema_21,5)),
       evidenceRow("5m / 15m EMA context",(t.trend_5m||"Not captured")+" / "+(t.trend_15m||"Not captured")),
       evidenceRow("RSI 14",fmt(t.rsi_14,2)),
+      evidenceRow("RSI Δ over three closed minutes",t.rsi_delta_3m==null?
+        "Not captured":(Number(t.rsi_delta_3m)>=0?"+":"")+fmt(t.rsi_delta_3m,2)+" pts"),
+      evidenceRow("RSI momentum",t.rsi_momentum||"Not captured"),
+      evidenceRow("Confirmed RSI divergence",t.rsi_divergence||"Not captured"),
+      evidenceRow("Divergence swing age",t.rsi_divergence_age_bars==null?
+        "Not captured":fmt(t.rsi_divergence_age_bars,0)+" closed bars"),
+
       evidenceRow("20-level bid / ask liquidity",fmt(t.bid_ask_liquidity_ratio,3)+"×"),
       evidenceRow("Spread",fmt(t.spread_bps,3)+" bps"),
       evidenceRow("Candle volume ratio",fmt(t.volume_ratio,3)+"×")
+    ]),
+    evidenceSection("RSI research context",[
+      evidenceRow("Setup",data.momentum_context?.label||"Not captured (pre-V5.4)"),
+      evidenceRow("Interpretation",data.momentum_context?.explanation||
+        "No momentum classification was recorded at this signal time."),
+      evidenceRow("5m / 15m trend agreement",data.momentum_context?
+        (data.momentum_context.trend_agreement?"Yes":"No / unknown"):"Not captured")
     ]),
     evidenceChecks("Mandatory filters",data.rules),
     evidenceChecks("Directional confirmation checks",data.directional_checks),
