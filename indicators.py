@@ -44,6 +44,11 @@ class Technical:
     last_closed_ms: int
     trend_5m: str = "UNKNOWN"
     trend_15m: str = "UNKNOWN"
+    rsi_delta_3m: float | None = None
+    rsi_direction: str = "UNKNOWN"
+    rsi_divergence: str = "UNKNOWN"
+    rsi_divergence_age_bars: int | None = None
+    rsi_divergence_pivot_ms: int | None = None
 
     def fresh(self, now: float) -> bool:
         # Reject missing/old market inputs rather than trusting yesterday's indicators.
