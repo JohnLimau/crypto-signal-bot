@@ -97,7 +97,7 @@ function flowCard(symbol,details){
   c.append(n("p","flow-lab-caption","RSI-14: "+
     (details.rsi==null?"—":fmt(details.rsi,2))+
     " · 3m change: "+delta+" · "+(details.rsi_direction||"UNKNOWN")));
-  const divergence=details.rsi_divergence||"UNKNOWN";
+  const rsiDivergence=details.rsi_divergence||"UNKNOWN";
   const age=details.rsi_divergence_age_bars;
   c.append(n("p","flow-lab-caption","RSI/price divergence: "+divergence+
     (age==null?"":" · "+fmt(age,0)+" closed bars ago")+
